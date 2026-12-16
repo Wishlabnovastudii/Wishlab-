@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>WishLab</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:radial-gradient(ellipse at top,#352052,#0b0914 75%);color:white;font-family:Arial,sans-serif;min-height:100vh;text-align:center}
+
+header{padding:24px;display:flex;justify-content:space-between;align-items:center}
+
+.logo{font-size:28px;font-weight:bold}
+
+.logo span{color:#b59aff}
+
+main{max-width:600px;margin:auto;padding:24px}
+
+.orb{width:150px;height:150px;margin:30px auto;border-radius:50%;background:radial-gradient(circle at 35% 25%,white,#b59aff,#7541db,#241638);box-shadow:0 0 65px #8655dc88;display:grid;place-items:center;font-size:60px}
+
+select,textarea,button{background:#211a35;color:white;border:1px solid #594875;border-radius:14px;padding:14px;font-size:16px}
+
+textarea{width:100%;height:110px}
+
+button{width:100%;background:#8054de;margin-top:12px;font-weight:bold}
+
+p{color:#c4b9dc;line-height:1.6}
+
+h1{font-size:32px}
+
+footer{padding:30px;color:#9988bb;font-size:13px}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<div class="logo">Wish<span>Lab</span></div>
+
+<select id="lang" onchange="update()">
+
+<option value="en">English</option>
+
+<option value="ru">Русский</option>
+
+<option value="es">Español</option>
+
+<option value="zh">中文</option>
+
+</select>
+
+</header>
+
+<main>
+
+<div class="orb" id="orb">✦</div>
+
+<select id="avatar" onchange="document.getElementById('orb').textContent=this.value">
+
+<option value="✦">Nova</option>
+
+<option value="◈">Atlas</option>
+
+<option value="☾">Luna</option>
+
+<option value="◎">Echo</option>
+
+</select>
+
+<h1 id="title"></h1>
+
+<p id="slogan"></p>
+
+<textarea id="wish"></textarea>
+
+<button id="send" onclick="save()"></button>
+
+<p id="reply"></p>
+
+</main>
+
+<footer>WishLab © 2026 · Demo</footer>
+
+<script>
+
+const t={
+
+en:["If anything were possible, what would you wish for?","Dream it. Plan it. Make it happen.","Tell me your wish...","Make a wish","Your wish is saved on this device."],
+
+ru:["Если бы всё было возможно, о чём бы ты мечтал?","Мечтай. Планируй. Воплощай.","Расскажи о своём желании...","Загадать желание","Твоё желание сохранено на этом устройстве."],
+
+es:["Si todo fuera posible, ¿qué desearías?","Sueña. Planifica. Hazlo realidad.","Cuéntame tu deseo...","Pide un deseo","Tu deseo se ha guardado en este dispositivo."],
+
+zh:["如果一切皆有可能，你有什么愿望？","梦想。计划。实现。","告诉我你的愿望……","许个愿","你的愿望已保存在此设备上。"]
+
+};
+
+const el=id=>document.getElementById(id);
+
+function update(){
+
+const a=t[el("lang").value];
+
+document.documentElement.lang=el("lang").value;
+
+el("title").textContent=a[0];
+
+el("slogan").textContent=a[1];
+
+el("wish").placeholder=a[2];
+
+el("send").textContent=a[3];
+
+el("reply").textContent="";
+
+}
+
+function save(){
+
+if(!el("wish").value.trim())return;
+
+try{
+
+const a=JSON.parse(localStorage.getItem("wishes")||"[]");
+
+a.push(el("wish").value);
+
+localStorage.setItem("wishes",JSON.stringify(a));
+
+el("reply").textContent=t[el("lang").value][4];
+
+}catch(e){
+
+el("reply").textContent="Unable to save locally.";
+
+}
+
+}
+
+update();
+
+</script>
+
+</body>
+
+</html>
