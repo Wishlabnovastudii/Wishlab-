@@ -134,6 +134,13 @@ const el=id=>document.getElementById(id);
 
 const words=()=>t[el("lang").value];
 
+// Remember the selected language and avatar on this device.
+function rememberPreferences(){try{localStorage.setItem("wishlab.preferences",JSON.stringify({lang:el("lang").value,avatar:el("avatar").value}));}catch(e){}}
+function restorePreferences(){try{const p=JSON.parse(localStorage.getItem("wishlab.preferences")||"{}");if(Object.prototype.hasOwnProperty.call(t,p.lang))el("lang").value=p.lang;if(Array.from(el("avatar").options).some(o=>o.value===p.avatar))el("avatar").value=p.avatar;}catch(e){}el("orb").textContent=el("avatar").value;}
+el("lang").addEventListener("change",rememberPreferences);
+el("avatar").addEventListener("change",rememberPreferences);
+restorePreferences();
+
 function read(){
 
 const a=JSON.parse(localStorage.getItem("wishes")||"[]");
