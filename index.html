@@ -51,6 +51,7 @@ footer{padding:30px;color:#9988bb;font-size:13px}
 .actions button{flex:1}
 
 .delete{background:#593047}
+.principle{font-size:14px}.categories{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px 0}.categories button{width:auto;margin:0;background:#211a35;padding:9px 13px;font-size:14px}.categories button[aria-pressed="true"]{background:#8054de}
 .guide{margin:0 auto 22px;max-width:460px}.guide strong{font-size:24px;color:#e8dfff}.guide p{margin:8px 0}.orb{border:2px solid #c5b4ef}.vault h2{font-size:26px}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d9c8ff;outline-offset:3px}
 
 </style>
@@ -97,6 +98,8 @@ footer{padding:30px;color:#9988bb;font-size:13px}
 <h1 id="title"></h1>
 
 <p id="slogan"></p>
+<p id="principle" class="principle"></p>
+<div id="categories" class="categories"></div>
 
 <textarea id="wish"></textarea>
 
@@ -162,7 +165,11 @@ localStorage.setItem("wishes",JSON.stringify(a));
 
 }
 
+const categoryCopy={en:["We cannot promise outcomes. We help you find a realistic path.","Career","Money","Travel","Relationships","Personal growth","Other"],ru:["Мы не обещаем исполнения желаний. Мы помогаем найти реальный путь к ним.","Карьера","Деньги","Путешествия","Отношения","Саморазвитие","Другое"],es:["No prometemos resultados. Te ayudamos a encontrar un camino realista.","Carrera","Dinero","Viajes","Relaciones","Crecimiento personal","Otro"],zh:["我们不保证愿望实现，但帮助你找到切实可行的道路。","事业","金钱","旅行","关系","个人成长","其他"]};
+let chosenCategory=-1;
+function renderCategories(){const a=categoryCopy[el("lang").value];el("principle").textContent=a[0];const root=el("categories");root.replaceChildren();a.slice(1).forEach((name,i)=>{const b=document.createElement("button");b.type="button";b.textContent=name;b.setAttribute("aria-pressed",String(i===chosenCategory));b.onclick=()=>{chosenCategory=i;renderCategories();el("wish").focus();};root.append(b);});}
 function update(){
+renderCategories();
 updateGuide();
 
 const a=words();
@@ -195,7 +202,10 @@ try{
 
 const a=read();
 
-a.push(value);
+const category=chosenCategory<0?"":categoryCopy[el("lang").value][chosenCategory+1];
+a.push(category?category+": "+value:value);
+chosenCategory=-1;
+renderCategories();
 
 write(a);
 
