@@ -54,11 +54,13 @@ footer{padding:30px;color:#9988bb;font-size:13px}
 .principle{font-size:14px}.categories{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px 0}.categories button{width:auto;margin:0;background:#211a35;padding:9px 13px;font-size:14px}.categories button[aria-pressed="true"]{background:#8054de}
 .guide{margin:0 auto 22px;max-width:460px}.guide strong{font-size:24px;color:#e8dfff}.guide p{margin:8px 0}.orb{border:2px solid #c5b4ef}.vault h2{font-size:26px}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d9c8ff;outline-offset:3px}
 
+.entrance{position:fixed;inset:0;z-index:10;overflow:auto;background:radial-gradient(ellipse at 50% 35%,#57765a 0%,#142f28 38%,#071710 85%)}.forest{min-height:100%;padding:40px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:repeating-linear-gradient(83deg,transparent 0 12%,#071b1388 13% 15%,transparent 16% 23%)}.entranceBrand{letter-spacing:.18em;color:#e7d5a5;font-size:24px;font-weight:bold}.forest h1{max-width:600px;color:#fff5d7}.forest p{color:#e3e9d8;max-width:440px}.oakDoor{position:relative;width:190px;height:290px;border:9px solid #48301c;border-radius:95px 95px 8px 8px;background:repeating-linear-gradient(90deg,#80502e 0px,#a36c3d 22px,#4d2b19 24px,#80502e 27px);box-shadow:0 0 55px #e8c77d66,inset 0 0 25px #26160c;color:#fff4d5;text-shadow:0 2px 4px #000;display:flex;align-items:center;justify-content:center;transition:transform .6s,opacity .6s;transform-origin:left}.doorKnob{position:absolute;right:14px;top:55%;width:17px;height:17px;border-radius:50%;background:#d5b56a;box-shadow:0 2px 5px #000}.oakDoor.open{transform:perspective(600px) rotateY(-80deg);opacity:.2}.entrance[hidden]{display:none}@media(prefers-reduced-motion:reduce){.oakDoor{transition:none}}
 </style>
 
 </head>
 
 <body>
+<section id="entrance" class="entrance"><div class="forest"><div class="entranceBrand">WishLab</div><h1 id="entranceTitle"></h1><p id="entranceText"></p><button id="oakDoor" class="oakDoor" type="button"><span class="doorKnob"></span><span id="doorLabel"></span></button></div></section>
 
 <header>
 
@@ -168,7 +170,11 @@ localStorage.setItem("wishes",JSON.stringify(a));
 const categoryCopy={en:["We cannot promise outcomes. We help you find a realistic path.","Career","Money","Travel","Relationships","Personal growth","Other"],ru:["Мы не обещаем исполнения желаний. Мы помогаем найти реальный путь к ним.","Карьера","Деньги","Путешествия","Отношения","Саморазвитие","Другое"],es:["No prometemos resultados. Te ayudamos a encontrar un camino realista.","Carrera","Dinero","Viajes","Relaciones","Crecimiento personal","Otro"],zh:["我们不保证愿望实现，但帮助你找到切实可行的道路。","事业","金钱","旅行","关系","个人成长","其他"]};
 let chosenCategory=-1;
 function renderCategories(){const a=categoryCopy[el("lang").value];el("principle").textContent=a[0];const root=el("categories");root.replaceChildren();a.slice(1).forEach((name,i)=>{const b=document.createElement("button");b.type="button";b.textContent=name;b.setAttribute("aria-pressed",String(i===chosenCategory));b.onclick=()=>{chosenCategory=i;renderCategories();el("wish").focus();};root.append(b);});}
+const entranceCopy={en:["The Laboratory of Wishes","Beyond the forest, a door leads to your next possibility.","Enter WishLab"],ru:["Лаборатория желаний","За лесом — дверь к твоим новым возможностям.","Войти в WishLab"],es:["El laboratorio de los deseos","Más allá del bosque, una puerta hacia nuevas posibilidades.","Entrar en WishLab"],zh:["愿望实验室","穿过森林，打开通往新可能的大门。","进入 WishLab"]};
+function updateEntrance(){const a=entranceCopy[el("lang").value];el("entranceTitle").textContent=a[0];el("entranceText").textContent=a[1];el("doorLabel").textContent=a[2];}
+el("oakDoor").addEventListener("click",()=>{el("oakDoor").classList.add("open");setTimeout(()=>{el("entrance").hidden=true;el("wish").focus();},650);});
 function update(){
+updateEntrance();
 renderCategories();
 updateGuide();
 
