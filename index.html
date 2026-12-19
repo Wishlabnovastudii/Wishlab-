@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 
 <html lang="en">
@@ -30,13 +32,25 @@ select,textarea,button{background:#211a35;color:white;border:1px solid #594875;b
 
 textarea{width:100%;height:110px}
 
-button{width:100%;background:#8054de;margin-top:12px;font-weight:bold}
+button{width:100%;background:#8054de;margin-top:12px;font-weight:bold;cursor:pointer}
 
 p{color:#c4b9dc;line-height:1.6}
 
 h1{font-size:32px}
 
 footer{padding:30px;color:#9988bb;font-size:13px}
+
+.vault{margin-top:35px;text-align:left}
+
+.item{background:#211a35;border:1px solid #594875;border-radius:16px;padding:18px;margin:12px 0;overflow-wrap:anywhere}
+
+.item p{white-space:pre-wrap}
+
+.actions{display:flex;gap:10px}
+
+.actions button{flex:1}
+
+.delete{background:#593047}
 
 </style>
 
@@ -86,7 +100,17 @@ footer{padding:30px;color:#9988bb;font-size:13px}
 
 <button id="send" onclick="save()"></button>
 
-<p id="reply"></p>
+<p id="reply" role="status"></p>
+
+<section class="vault">
+
+<h2>🔐 Wish Vault</h2>
+
+<p id="privacy"></p>
+
+<div id="list"></div>
+
+</section>
 
 </main>
 
@@ -96,21 +120,39 @@ footer{padding:30px;color:#9988bb;font-size:13px}
 
 const t={
 
-en:["If anything were possible, what would you wish for?","Dream it. Plan it. Make it happen.","Tell me your wish...","Make a wish","Your wish is saved on this device."],
+en:["If anything were possible, what would you wish for?","Dream it. Plan it. Make it happen.","Tell me your wish...","Make a wish","Your wish is saved.","No wishes yet.","Edit","Delete","Delete this wish?","Saved in this browser only.","Unable to access local storage."],
 
-ru:["Если бы всё было возможно, о чём бы ты мечтал?","Мечтай. Планируй. Воплощай.","Расскажи о своём желании...","Загадать желание","Твоё желание сохранено на этом устройстве."],
+ru:["Если бы всё было возможно, о чём бы ты мечтал?","Мечтай. Планируй. Воплощай.","Расскажи о своём желании...","Загадать желание","Желание сохранено.","Пока нет желаний.","Изменить","Удалить","Удалить это желание?","Хранится только в этом браузере.","Хранилище недоступно."],
 
-es:["Si todo fuera posible, ¿qué desearías?","Sueña. Planifica. Hazlo realidad.","Cuéntame tu deseo...","Pide un deseo","Tu deseo se ha guardado en este dispositivo."],
+es:["Si todo fuera posible, ¿qué desearías?","Sueña. Planifica. Hazlo realidad.","Cuéntame tu deseo...","Pide un deseo","Deseo guardado.","Todavía no hay deseos.","Editar","Eliminar","¿Eliminar este deseo?","Guardado solo en este navegador.","Almacenamiento no disponible."],
 
-zh:["如果一切皆有可能，你有什么愿望？","梦想。计划。实现。","告诉我你的愿望……","许个愿","你的愿望已保存在此设备上。"]
+zh:["如果一切皆有可能，你有什么愿望？","梦想。计划。实现。","告诉我你的愿望……","许个愿","愿望已保存。","暂无愿望。","编辑","删除","删除这个愿望？","仅保存在此浏览器中。","无法访问本地存储。"]
 
 };
 
 const el=id=>document.getElementById(id);
 
+const words=()=>t[el("lang").value];
+
+function read(){
+
+const a=JSON.parse(localStorage.getItem("wishes")||"[]");
+
+if(!Array.isArray(a))throw Error("Invalid data");
+
+return a;
+
+}
+
+function write(a){
+
+localStorage.setItem("wishes",JSON.stringify(a));
+
+}
+
 function update(){
 
-const a=t[el("lang").value];
+const a=words();
 
 document.documentElement.lang=el("lang").value;
 
@@ -122,27 +164,149 @@ el("wish").placeholder=a[2];
 
 el("send").textContent=a[3];
 
+el("privacy").textContent=a[9];
+
 el("reply").textContent="";
+
+render();
 
 }
 
 function save(){
 
-if(!el("wish").value.trim())return;
+const value=el("wish").value.trim();
+
+if(!value)return;
 
 try{
 
-const a=JSON.parse(localStorage.getItem("wishes")||"[]");
+const a=read();
 
-a.push(el("wish").value);
+a.push(value);
 
-localStorage.setItem("wishes",JSON.stringify(a));
+write(a);
 
-el("reply").textContent=t[el("lang").value][4];
+el("wish").value="";
+
+el("reply").textContent=words()[4];
+
+render();
 
 }catch(e){
 
-el("reply").textContent="Unable to save locally.";
+el("reply").textContent=words()[10];
+
+}
+
+}
+
+function editWish(i){
+
+try{
+
+const a=read();
+
+const value=prompt(words()[6],a[i]);
+
+if(value===null||!value.trim())return;
+
+a[i]=value.trim();
+
+write(a);
+
+render();
+
+}catch(e){
+
+el("reply").textContent=words()[10];
+
+}
+
+}
+
+function deleteWish(i){
+
+if(!confirm(words()[8]))return;
+
+try{
+
+const a=read();
+
+a.splice(i,1);
+
+write(a);
+
+render();
+
+}catch(e){
+
+el("reply").textContent=words()[10];
+
+}
+
+}
+
+function render(){
+
+const list=el("list");
+
+list.replaceChildren();
+
+try{
+
+const a=read();
+
+if(!a.length){
+
+const p=document.createElement("p");
+
+p.textContent=words()[5];
+
+list.append(p);
+
+return;
+
+}
+
+a.forEach((wish,i)=>{
+
+const card=document.createElement("div");
+
+card.className="item";
+
+const p=document.createElement("p");
+
+p.textContent=wish;
+
+const actions=document.createElement("div");
+
+actions.className="actions";
+
+const edit=document.createElement("button");
+
+edit.textContent=words()[6];
+
+edit.onclick=()=>editWish(i);
+
+const del=document.createElement("button");
+
+del.className="delete";
+
+del.textContent=words()[7];
+
+del.onclick=()=>deleteWish(i);
+
+actions.append(edit,del);
+
+card.append(p,actions);
+
+list.append(card);
+
+});
+
+}catch(e){
+
+list.textContent=words()[10];
 
 }
 
