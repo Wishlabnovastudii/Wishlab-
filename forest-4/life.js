@@ -120,7 +120,7 @@ function footprint(W,H,side,beat){
  let time=beat/.86
  for(let i=0;i<5;i++)time=(beat-.018*sin(4*time))/.86
  const v=trailView(W,H,time,true)
- const depth=(H*.782-v.y)/v.h-.605
+ const depth=(H*.799-v.y)/v.h-.605
  const a=2*depth/(1+Math.sqrt(1+4*v.d*depth))
  const k=v.w*(1+.7*a*v.d)
  return {a,b:(W*(.5+side*.126)-v.x-v.w/2)/k,size:W*.623/k}
@@ -133,7 +133,6 @@ function journey(ctx,w,h,time,look,t,ringX,ringY,view){
    const offset=side===1?.25:.75
    const land=Math.floor(beat-offset)+offset
    const swing=clamp((beat-land-.61)/.39)
-   const lift=sin(Math.PI*swing)**2
    const from=footprint(w,h,side,land),to=footprint(w,h,side,land+1)
    const mix=key=>from[key]+(to[key]-from[key])*ease(swing)
    const a=mix('a'),k=view.w*(1+.7*a*view.d)
@@ -143,14 +142,7 @@ function journey(ctx,w,h,time,look,t,ringX,ringY,view){
    ctx.save()
    ctx.translate(X,Y)
    ctx.rotate(side*.033)
-   const shade=ctx.createRadialGradient(0,0,.09,0,0,1)
-   shade.addColorStop(0,'rgba(10,4,2,.87)');shade.addColorStop(1,'rgba(10,4,2,0)')
-   ctx.save();ctx.globalAlpha=1-.72*lift
-   ctx.translate(0,size*.31);ctx.scale(size*.244,size*.41)
-   ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore()
-   ctx.translate(side*lift*size*.024,-size*.045*lift)
-   ctx.scale(side*(1+.05*lift),.79+.055*lift)
-   ctx.drawImage(boot,-size/2,0,size,size*1.5)
+   drawStep(ctx,size,side,beat-land,swing)
    ctx.restore()
   }
  }
@@ -161,5 +153,62 @@ function journey(ctx,w,h,time,look,t,ringX,ringY,view){
  const halo=ctx.createRadialGradient(px,py,0,px,py,r)
  halo.addColorStop(0,'#fff');halo.addColorStop(.112,'#fffce1');halo.addColorStop(.17,'#ffe889ef');halo.addColorStop(.41,'#ffb62466');halo.addColorStop(1,'#ff9c1100')
  ctx.fillStyle=halo;ctx.fillRect(px-r,py-r,r*2,r*2)
+ ctx.restore()
+}
+// Distances in units of boot length. Pitch rotates about the heel at
+// contact and the ball at push-off. During stance both stay on the trail.
+function drawStep(ctx,size,side,phase,swing){
+ const strike=.245*(1-ease(phase/.105))
+ const push=.38*ease((phase-.414)/.196)
+ const transfer=ease((swing-.12)/.73)
+ const pitch=strike-push+.625*transfer
+ const lift=.245*sin(Math.PI*swing)**2
+ const toe=Math.max(0,sin(pitch))+lift
+ const heel=Math.max(0,-sin(pitch))+lift
+ const reach=cos(pitch)
+ const length=size*.81
+ ctx.save()
+ ctx.scale(side*length,length)
+ ctx.translate(.029*sin(Math.PI*swing),0)
+ // The rear foot rolls over the ball. The heel leads on landing.
+ const front=pitch>0?1-reach:0
+ function project(z,height){
+  const depth=front+z*reach
+  const rise=toe+z*(heel-toe)+height
+  const scale=1/(1+.25*(.5-depth)-.12*rise)
+  return {y:depth*.57-rise*.69,scale}
+ }
+ for(let j=0;j<=8;j++){
+  const z=j/8,up=toe+(heel-toe)*z
+  ctx.save()
+  ctx.translate(.014+up*.12,(front+z*reach)*.57+.022)
+  ctx.scale(.25+up*.17,.132+up*.12)
+  const contact=ctx.createRadialGradient(0,0,0,0,0,1)
+  contact.addColorStop(0,'rgba(12,5,1,.86)');contact.addColorStop(1,'rgba(12,5,1,0)')
+  ctx.globalAlpha=.95*Math.exp(-5*up)
+  ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);ctx.restore()
+ }
+ // Project the curved upper from toe to ankle, then continue the shin
+ // toward the knee independently of heel rotation.
+ function upper(z){
+  const h=.065+.045*ease(z/.18)+.115*ease((z-.32)/.62)
+  const p=project(z,h)
+  p.scale*=1.21
+  return p
+ }
+ const ankle=upper(1)
+ const cuff=688
+ function vertex(row){
+  if(row<=cuff)return upper(row/cuff)
+  const r=(row-cuff)/848
+  return {y:ankle.y+r*1.1,scale:ankle.scale+.22*r}
+ }
+ // Back-to-front order hides the instep behind the shin at toe-off.
+ for(let row=0;row<1536;row+=16){
+  const a=vertex(row),b=vertex(row+16)
+  if(b.y<=a.y)continue
+  const width=(a.scale+b.scale)/2
+  ctx.drawImage(boot,0,row,1024,16,-width/2,a.y,width,b.y-a.y+.006)
+ }
  ctx.restore()
 }
