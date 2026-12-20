@@ -106,17 +106,50 @@ boot.src='forest-4/boot.png'
 function clamp(v){return Math.min(1,Math.max(0,v))}
 function ease(v){v=clamp(v);return v*v*(3-2*v)}
 function stepPhase(t){return tau*(t*.86+.018*sin(4*t))}
-function journey(ctx,w,h,time,look,t,ringX,ringY){
+function trailView(W,H,time,down=false){
+ const look=down?1:ease((time-4.05)/1.15)*(1-ease((time-6.12)/1.15))
+ const u=clamp(time/8),d=ease(u),stride=sin(Math.PI*u)
+ const s=Math.max(W/im.width,H/im.height)*1.025*(1+.19*look)/(1-.59*d*d*d)
+ const w=im.width*s,h=im.height*s
+ const x=W/2-w*.505+stride*W*.009*sin(stepPhase(time))
+ const y=H*(.47-.255*look)-h*.46+stride*H*.006*sin(2*stepPhase(time))
+ return {x,y,w,h,d,u,look}
+}
+// Invert the same trail projection used by the renderer at foot contact.
+function footprint(W,H,side,beat){
+ let time=beat/.86
+ for(let i=0;i<5;i++)time=(beat-.018*sin(4*time))/.86
+ const v=trailView(W,H,time,true)
+ const depth=(H*.782-v.y)/v.h-.605
+ const a=2*depth/(1+Math.sqrt(1+4*v.d*depth))
+ const k=v.w*(1+.7*a*v.d)
+ return {a,b:(W*(.5+side*.126)-v.x-v.w/2)/k,size:W*.623/k}
+}
+function journey(ctx,w,h,time,look,t,ringX,ringY,view){
  ctx.save()
  if(look && boot.naturalWidth){
+  const beat=stepPhase(time)/tau
   for(const side of [-1,1]){
-   const phase=stepPhase(time)+side*Math.PI/2
-   const reach=.5+.5*cos(phase),lift=Math.max(0,-sin(phase))
-   const size=w*(.65+.055*lift+.05*(1-reach))
+   const offset=side===1?.25:.75
+   const land=Math.floor(beat-offset)+offset
+   const swing=clamp((beat-land-.61)/.39)
+   const lift=sin(Math.PI*swing)**2
+   const from=footprint(w,h,side,land),to=footprint(w,h,side,land+1)
+   const mix=key=>from[key]+(to[key]-from[key])*ease(swing)
+   const a=mix('a'),k=view.w*(1+.7*a*view.d)
+   const X=view.x+view.w/2+k*mix('b'),Y=view.y+view.h*(.605+a*(1+view.d*a))
+   const size=k*mix('size')
+   if(Y>h+size*.15)continue
    ctx.save()
-   ctx.translate(w*(.5+side*(.137+.02*lift)),h*(1.04-.12*look-.132*reach))
-   ctx.rotate(side*(.095+.045*lift))
-   ctx.scale(-side,1)
+   ctx.translate(X,Y)
+   ctx.rotate(side*.033)
+   const shade=ctx.createRadialGradient(0,0,.09,0,0,1)
+   shade.addColorStop(0,'rgba(10,4,2,.87)');shade.addColorStop(1,'rgba(10,4,2,0)')
+   ctx.save();ctx.globalAlpha=1-.72*lift
+   ctx.translate(0,size*.31);ctx.scale(size*.244,size*.41)
+   ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore()
+   ctx.translate(side*lift*size*.024,-size*.045*lift)
+   ctx.scale(side*(1+.05*lift),.79+.055*lift)
    ctx.drawImage(boot,-size/2,0,size,size*1.5)
    ctx.restore()
   }
