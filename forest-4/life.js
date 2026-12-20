@@ -39,21 +39,40 @@ function life(ctx,x,y,w,h,time,t){
  }
  if(buck.naturalWidth){
  // Four beats per stride, with a listening pause on the trail.
- const smooth=a=>a*a*(3-2*a)
- const speed=smooth(Math.min(1,Math.max(0,time/.45))*Math.min(1,Math.max(0,(2.6-time)/.48,(time-3.85)/.48)))
- const p=Math.min(time,2.6)+Math.max(0,time-3.85)
- const cycle=p/1.3,phase=tau*cycle
- ctx.translate(833-180*p,1050+14*sin(p))
+ // Integrate two walks with eased starts and stops. Each hoof has a
+ // fixed terrain coordinate between its own landing and toe-off.
+ const clock=time<2.7?time/1.25:2.16+Math.max(0,time-3.75)/1.10
+ const q=Math.min(2.16,clock<2.16?clock:clock-2.16), second=clock>=2.16
+ const ramp=.43
+ function travel(z){
+  z=Math.max(0,Math.min(2.16,z))
+  if(z<ramp)return z*z/(2*ramp)
+  if(z>2.16-ramp)return 2.16-ramp-(2.16-z)**2/(2*ramp)
+  return z-ramp/2
+ }
+ const length=second?880:816
+ const dist=travel(q)*length
+ const speed=Math.min(1,q/ramp,(2.16-q)/ramp)
+ const phase=tau*q
+ ctx.translate(833-.263*(dist+(second?816*1.73:0)),1050)
  ctx.scale(.263,.263)
- ctx.fillStyle='#140e20aa';ctx.beginPath();ctx.ellipse(0,-10,580,47,0,0,tau);ctx.fill()
+ ctx.fillStyle='#140e20aa';ctx.beginPath();ctx.ellipse(0,-10,570,41,0,0,tau);ctx.fill()
  ctx.translate(-620,-1164)
- const bounce=9*speed*sin(phase*2)+3*sin(t*2)
+ const bounce=10*speed*sin(phase*2-.6)+3*sin(t*2)
  function leg(rear,far){
-  let f=(cycle+(far?.5:0)+(rear?.2:0))%1
-  let swing=Math.max(0,(f-.63)/.37)
-  let lift=sin(Math.PI*swing)**2*speed
-  let dx=890*(f-.315-swing*swing*(3-2*swing))
-  dx=dx*speed+(1-speed)*(far?-60:62)
+  const delay=(far?0:.5)+(rear?0:.235)
+  const rest=far?-52:52
+  let plant=rest,lift=0
+  for(let n=0;n<2;n++){
+   const from=n+delay,duration=rear?.39:.365
+   const v=clamp((q-from)/duration)
+   const next=from+1>=2.16?1.73*length+rest:travel(from+(1+duration)/2)*length
+   plant+=(next-plant)*ease(v)
+   lift+=sin(Math.PI*v)**2
+  }
+  // Short settling steps for limbs whose next stride crosses the pause.
+  if(delay<.16)plant+=(length*1.73+rest-plant)*ease((q-1.77)/.39)
+  let dx=dist-plant
   let hip=rear?910:464,knee=rear?988:455
   let a=[hip+(far?-45:0),682+bounce],c=[(rear?980:450)+dx+(far?-45:0),1164-105*lift]
   let b=[knee+dx*.42+(rear?46:-90)*lift+(far?-45:0),890+bounce-26*lift+dx*(rear?-.12:0)]
@@ -61,7 +80,7 @@ function life(ctx,x,y,w,h,time,t){
    ctx.save();ctx.translate(...A)
    ctx.rotate(Math.atan2(B[1]-A[1],B[0]-A[0])-Math.atan2(V-Y,U-X))
    let scale=Math.hypot(B[0]-A[0],B[1]-A[1])/Math.hypot(V-Y,U-X)
-   ctx.scale(scale,scale)
+   ctx.scale(1,scale)
    ctx.drawImage(far?shadow:buck,left,top,width,bottom-top,left-X,top-Y,width,bottom-top)
    ctx.restore()
   }
@@ -74,11 +93,40 @@ function life(ctx,x,y,w,h,time,t){
  leg(true,true);leg(false,true)
  ctx.save();ctx.translate(0,bounce)
  ctx.drawImage(buck,360,400,800,350,360,400,800,350)
- ctx.save();ctx.translate(440,570);ctx.rotate(.044*sin(phase)+.025*sin(t*2)+.17*Math.exp(-((time-3.18)**2)/.14))
+ ctx.save();ctx.translate(440,570);ctx.rotate(.055*speed*sin(phase*2-1.1)+.018*sin(t*2)+.14*Math.exp(-((time-3.18)**2)/.14))
  ctx.drawImage(buck,0,0,680,450,-440,-570,680,450)
  ctx.drawImage(buck,0,450,455,260,-440,-120,455,260)
  ctx.restore();ctx.restore()
  leg(true,false);leg(false,false)
  }
+ ctx.restore()
+}
+const boot=new Image()
+boot.src='forest-4/boot.png'
+function clamp(v){return Math.min(1,Math.max(0,v))}
+function ease(v){v=clamp(v);return v*v*(3-2*v)}
+function stepPhase(t){return tau*(t*.86+.018*sin(4*t))}
+function journey(ctx,w,h,time,look,t,ringX,ringY){
+ ctx.save()
+ if(look && boot.naturalWidth){
+  for(const side of [-1,1]){
+   const phase=stepPhase(time)+side*Math.PI/2
+   const reach=.5+.5*cos(phase),lift=Math.max(0,-sin(phase))
+   const size=w*(.65+.055*lift+.05*(1-reach))
+   ctx.save()
+   ctx.translate(w*(.5+side*(.137+.02*lift)),h*(1.04-.12*look-.132*reach))
+   ctx.rotate(side*(.095+.045*lift))
+   ctx.scale(-side,1)
+   ctx.drawImage(boot,-size/2,0,size,size*1.5)
+   ctx.restore()
+  }
+ }
+ const end=ease((time-6.1)/1.85)
+ const px=(1-end)*w*(.5+.135*sin(time*1.39)+.02*sin(t*2))+end*ringX
+ const py=(1-end)*h*(.709-.28*ease(time/3)+.035*sin(time*2.45)+.09*look)+end*ringY
+ const r=w*(.073+.008*sin(t*3))
+ const halo=ctx.createRadialGradient(px,py,0,px,py,r)
+ halo.addColorStop(0,'#fff');halo.addColorStop(.112,'#fffce1');halo.addColorStop(.17,'#ffe889ef');halo.addColorStop(.41,'#ffb62466');halo.addColorStop(1,'#ff9c1100')
+ ctx.fillStyle=halo;ctx.fillRect(px-r,py-r,r*2,r*2)
  ctx.restore()
 }
