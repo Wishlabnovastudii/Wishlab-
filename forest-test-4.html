@@ -1,0 +1,35 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>WishLab · Лес желаний</title>
+<style>
+body{margin:0;background:#080d16;overflow:hidden}main{position:relative;margin:auto;width:min(100vw,63dvh);height:100dvh;overflow:hidden}canvas{width:100%;height:100%}button{position:absolute;left:50%;transform:translateX(-50%);bottom:max(7%,env(safe-area-inset-bottom));color:#fff3d6;background:#100d17dc;padding:15px 29px;border:1px solid #e2bd79;border-radius:40px;white-space:nowrap;font:18px Georgia;box-shadow:0 4px 24px #0009;cursor:pointer}#light{position:absolute;inset:0;pointer-events:none;background:radial-gradient(#fff,#ffe7aa 40%,#ffad4866);opacity:0;transition:opacity 1.6s}#mute{left:auto;right:14px;top:max(16px,env(safe-area-inset-top));bottom:auto;transform:none;font:14px system-ui;padding:10px 14px}
+</style><main><canvas id=c></canvas><div id=light></div><button id=b disabled>Загрузка…</button><button id=mute hidden>Звук вкл.</button></main>
+<script src="forest-4/life.js"></script><script>
+const im=new Image(),g=c.getContext('2d'),walk=new Audio('forest-3/walk.mp3'),knock=new Audio('forest-3/197.mp3')
+let start=0,state=0,W,H
+function size(){W=c.width=Math.round(c.clientWidth*Math.min(2,devicePixelRatio));H=c.height=Math.round(c.clientHeight*Math.min(2,devicePixelRatio))}
+size();onresize=size
+im.onload=()=>{b.disabled=false;b.textContent='Пройти по тропе';requestAnimationFrame(frame)}
+im.src='forest-4/grove.png'
+mute.onclick=()=>{knock.muted=walk.muted=!walk.muted;mute.textContent=walk.muted?'Звук выкл.':'Звук вкл.'}
+b.onclick=()=>{
+if(!state){state=1;start=performance.now();walk.play().catch(()=>{});mute.hidden=false;b.hidden=true}
+else if(state===2){state=3;knock.play().catch(()=>{});b.hidden=true;setTimeout(()=>{light.style.opacity=.94;setTimeout(()=>{b.textContent='Войти в WishLab';b.hidden=false;state=4},1150)},850)}
+else if(state===4)location.href='./index.html'
+}
+c.onclick=()=>{if(state===2)b.click()}
+function frame(now){
+let t=now/1000,u=start?Math.min(1,(now-start)/8000):0,d=u*u*(3-2*u),stride=Math.sin(Math.PI*u),s=Math.max(W/im.width,H/im.height)*1.025/(1-.59*d*d*d),w=im.width*s,h=im.height*s,x=W/2-w*.505+stride*W*.009*Math.sin(5*t),y=H*.47-h*.46+stride*H*.003*Math.sin(10*t)
+g.drawImage(im,x,y,w,h)
+if(d>0&&y+.605*h<H){
+for(let j=Math.floor(.605*im.height);j<im.height;j+=3){
+let a=(j/im.height-.605),top=y+h*(.605+a*(1+d*a)),scale=1+.7*a*d
+if(top>H)break
+g.drawImage(im,0,j,im.width,3,x-w*(scale-1)/2,top,w*scale,3*s*(1+2*d*a)+1)
+}}
+life(g,x,y,w,h,state?(now-start)/1000:0,t);g.globalCompositeOperation='lighter'
+for(let i=1;i<105;i++){
+let z=1/(1-d*(i%17)/19),px=W*(.5+z*(.49*Math.sin(i*77)+.034*Math.sin(t*.54+i))),py=H*(.5+z*(.49*Math.cos(i*38)+.023*Math.sin(t+i))),r=W*.012*z
+let glow=g.createRadialGradient(px,py,0,px,py,r);glow.addColorStop(0,'#fff9bd');glow.addColorStop(.21,'#ffc45688');glow.addColorStop(1,'#ffaa2200');g.fillStyle=glow;g.globalAlpha=.45+.4*Math.sin(t*1.7+i);g.fillRect(px-r,py-r,2*r,2*r)}
+g.globalAlpha=1;g.globalCompositeOperation='source-over'
+if(state===1&&u===1){state=2;b.textContent='Постучать';b.hidden=false}
+requestAnimationFrame(frame)}
+</script></html>
